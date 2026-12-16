@@ -5,7 +5,8 @@
   "type": "module",
   "description": "MCP server for bridge double-dummy analysis",
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "test": "node --test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0"

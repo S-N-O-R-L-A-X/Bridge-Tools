@@ -12,6 +12,7 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { calculateDoubleDummyTable, getNextPlays } from "./ddsCore.js";
 import { dealHands } from "./dealCore.js";
+import { suggestCall, formatSuggestion } from "./biddingSuggest.js";
 
 const ONE_HAND_FILTER_SCHEMA = {
   type: "object",
@@ -165,6 +166,61 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
         },
       },
       {
+        name: "suggest_call",
+        description:
+          "Suggest the next bridge bid for one seat using a compact SAYC-lite system. " +
+          "Input: your 13-card hand (PBN S.H.D.C, T=10), dealer, vulnerability and the " +
+          "auction so far (Pass / 1C..7NT / X / XX). The server derives whose turn it is " +
+          "from dealer + auction length, validates the whole auction, and returns one " +
+          "legal call with the rule id and an explanation, plus lower-priority alternatives. " +
+          "Covers openings, 1NT Stayman/transfers, major/minor raises, 2/1, 2C, weak twos, " +
+          "simple overcalls, takeout/negative doubles and basic competitive raises. " +
+          "It is a deterministic teaching/analysis aid, not a full SAYC implementation.",
+        inputSchema: {
+          type: "object",
+          properties: {
+            dealer: {
+              type: "string",
+              enum: ["N", "E", "S", "W"],
+              default: "N",
+              description: "Dealer of the board.",
+            },
+            vul: {
+              type: "string",
+              enum: ["None", "NS", "EW", "Both"],
+              default: "None",
+              description: "Vulnerability (used for context; SAYC-lite rules are mostly vul-independent).",
+            },
+            seat: {
+              type: "string",
+              enum: ["N", "E", "S", "W"],
+              description:
+                "Optional. If supplied it must match the turn derived from dealer + auction; " +
+                "use it to catch auction-order mistakes.",
+            },
+            hand: {
+              type: "string",
+              description:
+                'Your hand in PBN S.H.D.C order, e.g. "AKQ32.K4.QJ5.982" (T = 10).',
+            },
+            auction: {
+              type: "array",
+              items: { type: "string" },
+              description:
+                'Calls before your decision, e.g. ["1S", "Pass", "Pass"]. ' +
+                'A trailing "?" placeholder is ignored. Do not include the call you are asking for.',
+            },
+            system: {
+              type: "string",
+              default: "sayc-lite",
+              description: 'Bidding system. Currently only "sayc-lite" is supported.',
+            },
+          },
+          required: ["hand"],
+          additionalProperties: false,
+        },
+      },
+      {
         name: "deal_hands",
         description:
           "Generate random bridge deals (hands) subject to per-seat constraints " +
@@ -233,6 +289,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
               text:
                 `Double-dummy best plays for the trick (trump ${args.trump}):\n` +
                 JSON.stringify(res, null, 2),
+            },
+          ],
+        };
+      }
+      case "suggest_call": {
+        const result = suggestCall(args);
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                formatSuggestion(result) +
+                "\n\nStructured result:\n" +
+                JSON.stringify(result, null, 2),
             },
           ],
         };
