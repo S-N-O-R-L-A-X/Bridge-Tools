@@ -24,8 +24,9 @@ export function parseHand(hand: Hand) {
 }
 
 export function convertAllHandsToPBN(allHands: Hand[]) {
+	// allHands is [N, S, E, W]; PBN lists hands clockwise: N, E, S, W.
 	let str = "N:";
-	str += parseHand(allHands[0]) + " " + parseHand(allHands[1]) + " " + parseHand(allHands[2]) + " " + parseHand(allHands[3]);
+	str += parseHand(allHands[0]) + " " + parseHand(allHands[2]) + " " + parseHand(allHands[1]) + " " + parseHand(allHands[3]);
 	return str;
 }
 

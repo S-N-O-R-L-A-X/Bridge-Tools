@@ -427,12 +427,9 @@ function parseHand2(hand, suit) {
 }
 
 function convertAllHandsToPBN(hands) {
-  let str = "N:";
-  str += SUITS.map((s) => parseHand2(hands[0], s)).join(".") + " ";
-  str += SUITS.map((s) => parseHand2(hands[1], s)).join(".") + " ";
-  str += SUITS.map((s) => parseHand2(hands[2], s)).join(".") + " ";
-  str += SUITS.map((s) => parseHand2(hands[3], s)).join(".");
-  return str;
+  // hands are stored as [N, S, E, W]; PBN lists hands clockwise: N, E, S, W.
+  const order = [0, 2, 1, 3];
+  return "N:" + order.map((i) => SUITS.map((s) => parseHand2(hands[i], s)).join(".")).join(" ");
 }
 
 /**
